@@ -1,0 +1,304 @@
+// Generasi Gemilang Volunteer Management System - Prisma Schema
+// Prisma 6 - PostgreSQL (Supabase)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================ USERS (admin staff) ============================
+
+model User {
+  id                  String               @id @default(cuid())
+  email               String               @unique
+  passwordHash        String
+  name                String
+  role                UserRole             @default(ADMIN)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  issueReports        IssueReport[]
+  documents           Document[]
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  VIEWER
+}
+
+// ============================ VOLUNTEERS ============================
+
+model Volunteer {
+  id                String               @id @default(cuid())
+  fullName          String
+  preferredName     String?
+  icNumber          String?              @unique
+  email             String?
+  phone             String?
+  dateOfBirth       DateTime?
+  emergencyContact  String?
+  emergencyPhone    String?
+  volunteerType     VolunteerType        @default(STUDENT)
+  company           String?
+  status            VolunteerStatus      @default(ACTIVE)
+  sourceOfAwareness String?
+  orientationDate   DateTime?
+  shirtReceived     Boolean              @default(false)
+  notes             String?
+  archivedAt        DateTime?
+  passwordHash      String?
+  portalEnabled     Boolean              @default(false)
+  lastLoginAt       DateTime?
+  avatarUrl         String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  departments       VolunteerDepartment[]
+  programs          VolunteerProgram[]
+  registrations     EventRegistration[]
+  assignments       Assignment[]
+  stories           VolunteerStory[]
+  documents         Document[]
+  issueReports      IssueReport[]
+  profileChangeRequests ProfileChangeRequest[]
+}
+
+enum VolunteerType {
+  STUDENT
+  CORPORATE
+  INDIVIDUAL
+}
+
+enum VolunteerStatus {
+  ACTIVE
+  INACTIVE
+  STOPPED
+  PENDING
+}
+
+// ============================ DEPARTMENTS & PROGRAMS ============================
+
+model Department {
+  id          String                @id @default(cuid())
+  name        String                @unique
+  description String?
+  createdAt   DateTime              @default(now())
+  volunteers  VolunteerDepartment[]
+  events      Event[]
+}
+
+model Program {
+  id          String               @id @default(cuid())
+  name        String               @unique
+  description String?
+  createdAt   DateTime             @default(now())
+  volunteers  VolunteerProgram[]
+  events      Event[]
+}
+
+model VolunteerDepartment {
+  volunteerId  String
+  departmentId String
+  joinedAt     DateTime   @default(now())
+  volunteer    Volunteer  @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@id([volunteerId, departmentId])
+}
+
+model VolunteerProgram {
+  volunteerId String
+  programId   String
+  joinedAt    DateTime @default(now())
+  volunteer   Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+  program     Program   @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@id([volunteerId, programId])
+}
+
+// ============================ ROLES & EVENTS ============================
+
+model Role {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  description String?
+  assignments Assignment[]
+}
+
+model Event {
+  id            String              @id @default(cuid())
+  title         String
+  description   String?
+  startDate     DateTime
+  endDate       DateTime?
+  location      String?
+  maxVolunteers Int?
+  departmentId  String?
+  programId     String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  department    Department?         @relation(fields: [departmentId], references: [id])
+  program       Program?            @relation(fields: [programId], references: [id])
+  registrations EventRegistration[]
+  assignments   Assignment[]
+  documents     Document[]
+}
+
+model EventRegistration {
+  id          String             @id @default(cuid())
+  volunteerId String
+  eventId     String
+  status      RegistrationStatus @default(APPLIED)
+  appliedAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  volunteer   Volunteer          @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+  event       Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([volunteerId, eventId])
+}
+
+enum RegistrationStatus {
+  APPLIED
+  PENDING
+  CONFIRMED
+  NOT_JOINING
+}
+
+// Assignment = the hour-tracking engine (one row per volunteer + event + role)
+model Assignment {
+  id          String    @id @default(cuid())
+  volunteerId String
+  eventId     String
+  roleId      String
+  hoursLogged Float     @default(0)
+  notes       String?
+  loggedAt    DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  volunteer   Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+  event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  role        Role      @relation(fields: [roleId], references: [id])
+
+  @@unique([volunteerId, eventId, roleId])
+}
+
+// ============================ ISSUES / SUPPORT TICKETS ============================
+// One ticket = a thread of messages between a reporter and admins.
+// reportedById is set for admin-reported issues; volunteerId for volunteer tickets.
+
+model IssueReport {
+  id           String         @id @default(cuid())
+  title        String
+  description  String
+  category     IssueCategory  @default(BUG)
+  status       IssueStatus    @default(OPEN)
+  reportedById String?
+  reportedBy   User?          @relation(fields: [reportedById], references: [id], onDelete: SetNull)
+  volunteerId  String?
+  volunteer    Volunteer?     @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+  messages     IssueMessage[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+model IssueMessage {
+  id         String        @id @default(cuid())
+  issueId    String
+  authorType IssueAuthor   @default(VOLUNTEER)
+  authorName String
+  content    String
+  createdAt  DateTime      @default(now())
+  issue      IssueReport   @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@index([issueId])
+}
+
+enum IssueAuthor {
+  VOLUNTEER
+  ADMIN
+}
+
+enum IssueCategory {
+  BUG
+  FEATURE_REQUEST
+  DATA_ERROR
+  OTHER
+}
+
+enum IssueStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  DISMISSED
+}
+
+// ============================ PROFILE CHANGE REQUESTS ============================
+// Volunteers edit their own profile; changes only apply after an admin approves.
+
+model ProfileChangeRequest {
+  id            String        @id @default(cuid())
+  volunteerId   String
+  requestedData Json
+  status        RequestStatus @default(PENDING)
+  adminNote     String?
+  createdAt     DateTime      @default(now())
+  reviewedAt    DateTime?
+  volunteer     Volunteer     @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+
+  @@index([volunteerId])
+  @@index([status])
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ============================ PASSWORD RESET ============================
+
+model PasswordResetToken {
+  id         String    @id @default(cuid())
+  token      String    @unique
+  entityId   String
+  entityType String // 'admin' | 'volunteer'
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([token])
+  @@index([entityId])
+}
+
+// ============================ DOCUMENTS & STORIES ============================
+
+model Document {
+  id                     String     @id @default(cuid())
+  title                  String
+  description            String?
+  fileUrl                String
+  fileType               String?
+  uploadedById           String?
+  uploadedBy             User?      @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  uploadedByVolunteerId  String?
+  uploadedByVolunteer    Volunteer? @relation(fields: [uploadedByVolunteerId], references: [id], onDelete: SetNull)
+  eventId                String?
+  isShared               Boolean    @default(false)
+  createdAt              DateTime   @default(now())
+  event                  Event?     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+}
+
+model VolunteerStory {
+  id          String     @id @default(cuid())
+  volunteerId String?
+  title       String
+  content     String
+  imageUrl    String?
+  isPublished Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  volunteer   Volunteer? @relation(fields: [volunteerId], references: [id], onDelete: SetNull)
+}

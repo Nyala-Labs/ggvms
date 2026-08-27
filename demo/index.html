@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GGVMS — Volunteer Management System Demo</title>
+  <link rel="icon" href="../logo/G_logo_gradient (1).png" />
+  <style>
+    :root {
+      --brand: #BE1A1A;
+      --brand-dark: #8F1111;
+      --gold: #F7D87F;
+      --gold-dark: #E5B64B;
+      --bg: #FAF8F5;
+      --card: #FFFFFF;
+      --text: #292524;
+      --text-muted: #78716C;
+      --border: #E7E5E4;
+      --radius: 16px;
+      --shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
+      --shadow-lg: 0 4px 24px rgba(0,0,0,.08);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* Landing */
+    .landing {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      text-align: center;
+      background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 50%, #4A0A0A 100%);
+      color: white;
+    }
+    .landing-logo {
+      width: 80px; height: 80px;
+      border-radius: 20px;
+      background: white;
+      padding: 8px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.3);
+      margin-bottom: 2rem;
+    }
+    .landing-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+    .landing h1 { font-size: 2.5rem; font-weight: 800; letter-spacing: -0.02em; }
+    .landing h1 span { color: var(--gold); }
+    .landing p { font-size: 1.1rem; opacity: .85; margin: 0.75rem 0 2.5rem; max-width: 500px; }
+    .cards-row { display: flex; gap: 1.5rem; flex-wrap: wrap; justify-content: center; }
+    .entry-card {
+      width: 280px;
+      padding: 2.5rem 2rem;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.2);
+      cursor: pointer;
+      transition: all 0.3s;
+      text-decoration: none;
+      color: white;
+    }
+    .entry-card:hover {
+      background: rgba(255,255,255,0.2);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(0,0,0,.25);
+    }
+    .entry-card .icon {
+      width: 56px; height: 56px;
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem;
+      margin-bottom: 1.25rem;
+    }
+    .entry-card.admin .icon { background: var(--gold); color: var(--brand-dark); }
+    .entry-card.volunteer .icon { background: white; color: var(--brand); }
+    .entry-card h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: .5rem; }
+    .entry-card p { font-size: .85rem; opacity: .8; line-height: 1.5; }
+
+    /* Sidebar layout */
+    .app-layout { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 260px;
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem 0;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      overflow-y: auto;
+      z-index: 100;
+    }
+    .sidebar-brand {
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 1.25rem;
+      margin-bottom: 1.5rem;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .sidebar-brand img { width: 36px; height: 36px; border-radius: 10px; }
+    .sidebar-brand span { font-weight: 700; font-size: .9rem; }
+    .sidebar-brand small { display: block; font-size: .65rem; color: var(--text-muted); font-weight: 500; letter-spacing: .05em; text-transform: uppercase; }
+    .sidebar-section {
+      padding: 0 1rem;
+      margin-bottom: 1rem;
+    }
+    .sidebar-section-title {
+      font-size: .65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--text-muted);
+      padding: 0 .5rem;
+      margin-bottom: .5rem;
+    }
+    .sidebar-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: .6rem .75rem;
+      border-radius: 10px;
+      font-size: .85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: all 0.15s;
+      cursor: pointer;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+    }
+    .sidebar-link:hover { background: var(--bg); color: var(--text); }
+    .sidebar-link.active { background: #FEE2E2; color: var(--brand); font-weight: 600; }
+    .sidebar-link .emoji { font-size: 1.1rem; width: 24px; text-align: center; }
+    .sidebar-divider { height: 1px; background: var(--border); margin: 1rem 1.25rem; }
+    .sidebar-back {
+      display: flex; align-items: center; gap: 8px;
+      padding: .6rem 1.25rem;
+      font-size: .8rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      cursor: pointer;
+      border: none; background: none;
+      transition: color .15s;
+    }
+    .sidebar-back:hover { color: var(--brand); }
+
+    .main-content {
+      margin-left: 260px;
+      flex: 1;
+      padding: 2rem 2.5rem;
+      max-width: 960px;
+    }
+
+    /* Content styling */
+    .content-header { margin-bottom: 2rem; }
+    .content-header h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .content-header p { color: var(--text-muted); margin-top: .25rem; font-size: .95rem; }
+
+    .feature-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.75rem;
+      margin-bottom: 1.25rem;
+      border: 1px solid var(--border);
+      transition: box-shadow .2s;
+    }
+    .feature-card:hover { box-shadow: var(--shadow-lg); }
+    .feature-card h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: .75rem;
+    }
+    .feature-card h3 .emoji { font-size: 1.3rem; }
+    .feature-card p { color: var(--text-muted); font-size: .9rem; line-height: 1.65; }
+
+    .step-list {
+      list-style: none;
+      padding: 0;
+      margin: 1rem 0 0;
+    }
+    .step-list li {
+      position: relative;
+      padding: .5rem 0 .5rem 2rem;
+      font-size: .88rem;
+      color: var(--text);
+    }
+    .step-list li::before {
+      content: attr(data-step);
+      position: absolute;
+      left: 0;
+      top: .5rem;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: var(--brand);
+      color: white;
+      font-size: .7rem;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .step-list li + li { border-top: 1px solid var(--border); }
+
+    .tip-box {
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-top: 1rem;
+      font-size: .85rem;
+      color: #92400E;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .tip-box .icon { font-size: 1.1rem; margin-top: 1px; }
+
+    .info-box {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-top: 1rem;
+      font-size: .85rem;
+      color: #1E40AF;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .screenshot-mock {
+      background: var(--bg);
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin: 1rem 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: .85rem;
+    }
+    .screenshot-mock .mock-icon { font-size: 2rem; margin-bottom: .5rem; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: .7rem;
+      font-weight: 600;
+    }
+    .badge-red { background: #FEE2E2; color: #991B1B; }
+    .badge-green { background: #D1FAE5; color: #065F46; }
+    .badge-blue { background: #DBEAFE; color: #1E40AF; }
+    .badge-gold { background: #FEF3C7; color: #92400E; }
+    .badge-purple { background: #EDE9FE; color: #5B21B6; }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-top: 1.25rem;
+    }
+    .overview-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+      transition: all 0.2s;
+      cursor: pointer;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .overview-item:hover {
+      border-color: var(--brand);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+    }
+    .overview-item .emoji { font-size: 2rem; margin-bottom: .5rem; display: block; }
+    .overview-item strong { display: block; font-size: .85rem; margin-bottom: .25rem; }
+    .overview-item span { font-size: .75rem; color: var(--text-muted); }
+
+    .divider { border-top: 1px solid var(--border); margin: 2rem 0; }
+
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .main-content { margin-left: 0; padding: 1.25rem; }
+      .landing h1 { font-size: 1.8rem; }
+      .cards-row { flex-direction: column; align-items: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════ LANDING PAGE ═══════════════ -->
+<div id="page-landing" class="page active">
+  <div class="landing">
+    <div class="landing-logo">
+      <img src="../logo/G_logo_gradient (1).png" alt="Generasi Gemilang" />
+    </div>
+    <h1>GGVMS <span>Demo Guide</span></h1>
+    <p>Your complete walkthrough for the Generasi Gemilang Volunteer Management System. Choose a side to explore.</p>
+    <div class="cards-row">
+      <a class="entry-card admin" onclick="showPage('admin')">
+        <div class="icon">🛡️</div>
+        <h2>Admin Panel</h2>
+        <p>Manage volunteers, events, attendance, approvals, reports, and system issues.</p>
+      </a>
+      <a class="entry-card volunteer" onclick="showPage('volunteer')">
+        <div class="icon">🤝</div>
+        <h2>Volunteer Portal</h2>
+        <p>Browse events, track hours, manage your profile, upload docs, and get support.</p>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ ADMIN PANEL ═══════════════ -->
+<div id="page-admin" class="page">
+  <div class="app-layout">
+    <nav class="sidebar">
+      <a class="sidebar-back" onclick="showPage('landing')">← Back to Home</a>
+      <div class="sidebar-divider"></div>
+      <a class="sidebar-brand" href="#">
+        <img src="../logo/G_logo_gradient (1).png" alt="GG" />
+        <div>
+          <span>GGVMS Admin</span>
+          <small>Tutorial Guide</small>
+        </div>
+      </a>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Getting Started</div>
+        <button class="sidebar-link active" onclick="showSection('admin','admin-overview')"><span class="emoji">📋</span> Overview</button>
+        <button class="sidebar-link" onclick="showSection('admin','admin-login')"><span class="emoji">🔐</span> Logging In</button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Core Features</div>
+        <button class="sidebar-link" onclick="showSection('admin','admin-dashboard')"><span class="emoji">📊</span> Dashboard</button>
+        <button class="sidebar-link" onclick="showSection('admin','admin-volunteers')"><span class="emoji">👥</span> Volunteers</button>
+        <button class="sidebar-link" onclick="showSection('admin','admin-events')"><span class="emoji">📅</span> Events</button>
+        <button class="sidebar-link" onclick="showSection('admin','admin-approvals')"><span class="emoji">✅</span> Approvals</button>
+        <button class="sidebar-link" onclick="showSection('admin','admin-attendance')"><span class="emoji">⏱️</span> Attendance</button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Management</div>
+        <button class="sidebar-link" onclick="showSection('admin','admin-documents')"><span class="emoji">📁</span> Documents</button>
+        <button class="sidebar-link" onclick="showSection('admin','admin-reports')"><span class="emoji">📈</span> Reports</button>
+        <button class="sidebar-link" onclick="showSection('admin','admin-issues')"><span class="emoji">🐛</span> Issues &amp; Support</button>
+      </div>
+    </nav>
+
+    <main class="main-content">
+      <!-- OVERVIEW -->
+      <div id="admin-overview" class="admin-section">
+        <div class="content-header">
+          <h1>🛡️ Admin Panel — Overview</h1>
+          <p>Everything you need to manage the Generasi Gemilang Volunteer Management System.</p>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">🎯</span> What Can Admins Do?</h3>
+          <p>The Admin Panel gives you full control over volunteers, events, attendance tracking, profile change approvals, document management, analytics reports, and support ticket handling.</p>
+        </div>
+
+        <h3 style="margin: 1.5rem 0 .75rem; font-size: 1rem; font-weight: 700;">Quick Navigation</h3>
+        <div class="overview-grid">
+          <a class="overview-item" onclick="showSection('admin','admin-login')">
+            <span class="emoji">🔐</span>
+            <strong>Logging In</strong>
+            <span>Access the admin panel</span>
+          </a>
+          <a class="overview-item" onclick="showSection('admin','admin-dashboard')">
+            <span class="emoji">📊</span>
+            <strong>Dashboard</strong>
+            <span>View stats &amp; charts</span>
+          </a>
+          <a class="overview-item" onclick="showSection('admin','admin-volunteers')">
+            <span class="emoji">👥</span>
+            <strong>Volunteers</strong>
+            <span>Add, edit &amp; manage</span>
+          </a>
+          <a class="overview-item" onclick="showSection('admin','admin-events')">
+            <span class="emoji">📅</span>
+            <strong>Events</strong>
+            <span>Create &amp; organize</span>
+          </a>
+          <a class="overview-item" onclick="showSection('admin','admin-approvals')">
+            <span class="emoji">✅</span>
+            <strong>Approvals</strong>
+            <span>Review change requests</span>
+          </a>
+          <a class="overview-item" onclick="showSection('admin','admin-attendance')">
+            <span class="emoji">⏱️</span>
+            <strong>Attendance</strong>
+            <span>Track volunteer hours</span>
+          </a>
+          <a class="overview-item" onclick="showSection('admin','admin-documents')">
+            <span class="emoji">📁</span>
+            <strong>Documents</strong>
+            <span>Manage files &amp; stories</span>
+          </a>
+          <a class="overview-item" onclick="showSection('admin','admin-reports')">
+            <span class="emoji">📈</span>
+            <strong>Reports</strong>
+            <span>Analytics &amp; export</span>
+          </a>
+          <a class="overview-item" onclick="showSection('admin','admin-issues')">
+            <span class="emoji">🐛</span>
+            <strong>Issues</strong>
+            <span>Support &amp; bug tracking</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="admin-login" class="admin-section" style="display:none">
+        <div class="content-header">
+          <h1>🔐 Logging Into Admin</h1>
+          <p>Access the admin panel with your staff credentials.</p>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">🌐</span> Step-by-Step Login</h3>
+          <ol class="step-list">
+            <li data-step="1">Open the GGVMS website in your browser.</li>
+            <li data-step="2">On the home page, click <strong>"Admin Login"</strong> or navigate to <code>/login-admin</code>.</li>
+            <li data-step="3">Enter your <strong>admin email</strong> and <strong>password</strong>.</li>
+            <li data-step="4">Click <strong>"Login"</strong> — you'll be redirected to the Admin Dashboard.</li>
+          </ol>
+          <div class="tip-box">
+            <span class="icon">💡</span>
+            <span><strong>Forgot your password?</strong> Click "Forgot Password" on the login page to receive a reset link via email.</span>
+          </div>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">👤</span> Account Roles</h3>
+          <p>The system supports two admin roles:</p>
+          <ul class="step-list">
+            <li data-step="A"><strong>Admin</strong> — Can manage volunteers, events, attendance, documents, and view reports.</li>
+            <li data-step="S"><strong>Super Admin</strong> — Has all Admin permissions plus can manage system settings, departments, programs, and delete issues.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- DASHBOARD -->
+      <div id="admin-dashboard" class="admin-section" style="display:none">
+        <div class="content-header">
+          <h1>📊 Dashboard</h1>
+          <p>Your command center — see all key metrics at a glance.</p>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">📈</span> What's on the Dashboard</h3>
+          <p>The Dashboard loads automatically when you log in. It shows:</p>
+          <ol class="step-list">
+            <li data-step="1"><strong>Stat Cards</strong> — Total Volunteers, Active Volunteers, Total Hours, and Upcoming Events.</li>
+            <li data-step="2"><strong>Hours Trend Chart</strong> — An area chart showing volunteer hours over recent months.</li>
+            <li data-step="3"><strong>Volunteer Breakdown</strong> — A pie chart showing the distribution of volunteer types (Student, Corporate, Individual).</li>
+            <li data-step="4"><strong>Recent Registrations</strong> — Latest volunteers who signed up for events.</li>
+            <li data-step="5"><strong>Upcoming Events</strong> — Quick view of the next events with registration counts. Click any to see details.</li>
+          </ol>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">⚡</span> Quick Tips</h3>
+          <ul class="step-list">
+            <li data-step="→">Click on any event in the "Upcoming Events" card to jump directly to the event detail page.</li>
+            <li data-step="→">Use the navigation sidebar to quickly access any section from the dashboard.</li>
+            <li data-step="→">The dashboard auto-refreshes on each visit with the latest data.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- VOLUNTEERS -->
+      <div id="admin-volunteers" class="admin-section" style="display:none">
+        <div class="content-header">
+          <h1>👥 Volunteers Management</h1>
+          <p>Add, search, filter, edit, archive, and bulk-activate volunteers.</p>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">🔍</span> Viewing & Searching Volunteers</h3>
+          <ol class="step-list">
+            <li data-step="1">Click <strong>"Volunteers"</strong> in the sidebar to open the volunteer list.</li>
+            <li data-step="2">Use the <strong>search bar</strong> to find a volunteer by name, email, or phone.</li>
+            <li data-step="3">Use the <strong>Type filter</strong> dropdown to filter by Student, Corporate, or Individual.</li>
+            <li data-step="4">Use the <strong>Status filter</strong> dropdown to filter by Active, Inactive, Stopped, or Pending.</li>
+            <li data-step="5">Click <strong>"Archived"</strong> button to toggle showing archived volunteers.</li>
+          </ol>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">➕</span> Adding a New Volunteer</h3>
+          <ol class="step-list">
+            <li data-step="1">Click the <strong>"+ Add Volunteer"</strong> button at the top right.</li>
+            <li data-step="2">Fill in the required fields: <strong>Full Name</strong> and <strong>Email</strong>.</li>
+            <li data-step="3">Optionally fill: Preferred Name, Phone, IC Number, Date of Birth, Company (for Corporate), Emergency Contact, and Notes.</li>
+            <li data-step="4">Select the <strong>Volunteer Type</strong>: Student, Corporate, or Individual.</li>
+            <li data-step="5">Assign <strong>Departments</strong> and <strong>Programs</strong> if applicable.</li>
+            <li data-step="6">Click <strong>"Save"</strong> — the volunteer is created and you're redirected to their profile.</li>
+          </ol>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">✏️</span> Editing a Volunteer</h3>
+          <ol class="step-list">
+            <li data-step="1">In the volunteer list, click the <strong>eye icon</strong> (view) or <strong>pencil icon</strong> (edit) on any row.</li>
+            <li data-step="2">Or click any volunteer's name to open their full profile page.</li>
+            <li data-step="3">On the profile, click <strong>"Edit"</strong> to modify their details.</li>
+            <li data-step="4">Make your changes and click <strong>"Save"</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">📦</span> Archiving & Restoring</h3>
+          <ol class="step-list">
+            <li data-step="1">Click the <strong>archive icon</strong> (box icon) next to a volunteer to archive them.</li>
+            <li data-step="2">A confirmation modal will appear — confirm to archive.</li>
+            <li data-step="3">To restore, toggle the <strong>"Archived"</strong> filter on, find the volunteer, and click the <strong>restore icon</strong> (circular arrow).</li>
+          </ol>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">⚡</span> Bulk Activating Pending Volunteers</h3>
+          <ol class="step-list">
+            <li data-step="1">Filter volunteers by <strong>Status: Pending</strong>.</li>
+            <li data-step="2">Use the <strong>checkboxes</strong> to select one or more pending volunteers.</li>
+            <li data-step="3">A bulk action bar appears — click <strong>"Activate All"</strong>.</li>
+            <li data-step="4">Confirm in the modal — all selected volunteers are moved to <strong>Active</strong> status.</li>
+          </ol>
+          <div class="tip-box">
+            <span class="icon">💡</span>
+            <span>You can also select all on the current page by clicking the header checkbox.</span>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">📄</span> Pagination</h3>
+          <p>Volunteers are displayed 10 per page. Use the <strong>left/right arrows</strong> at the bottom to navigate pages. The total count is shown on the left.</p>
+        </div>
+      </div>
+
+      <!-- EVENTS -->
+      <div id="admin-events" class="admin-section" style="display:none">
+        <div class="content-header">
+          <h1>📅 Events Management</h1>
+          <p>Create events, switch between list and calendar views, and track registrations.</p>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">📋</span> Viewing Events</h3>
+          <ol class="step-list">
+            <li data-step="1">Click <strong>"Events"</strong> in the sidebar.</li>
+            <li data-step="2">By default, you see all events in <strong>List View</strong> as cards with date, title, location, and registration count.</li>
+            <li data-step="3">Toggle to <strong>Calendar View</strong> using the view switcher buttons at the top.</li>
+            <li data-step="4">In Calendar View, use the <strong>left/right arrows</strong> to navigate months. Click <strong>"Today"</strong> to jump back.</li>
+            <li data-step="5">Check <strong>"Upcoming"</strong> checkbox to filter only future events.</li>
+          </ol>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">➕</span> Creating a New Event</h3>
+          <ol class="step-list">
+            <li data-step="1">Click <strong>"+ Add Event"</strong> at the top right.</li>
+            <li data-step="2">Fill in <strong>Title</strong> (required) and <strong>Start Date</strong> (required).</li>
+            <li data-step="3">Optionally add: Description, End Date, Location, Max Volunteers limit.</li>
+            <li data-step="4">Assign a <strong>Department</strong> and/or <strong>Program</strong> from the dropdowns.</li>
+            <li data-step="5">Click <strong>"Save"</strong> — you'll be redirected to the new event's detail page.</li>
+          </ol>
+          <div class="info-box">
+            <span>ℹ️</span>
+            <span>Departments and Programs must be created beforehand via the system settings (Super Admin only).</span>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">🔎</span> Event Details</h3>
+          <ol class="step-list">
+            <li data-step="1">Click any event card or calendar entry to open the <strong>Event Detail</strong> page.</li>
+            <li data-step="2">Here you see the full event info, list of registered volunteers, and their status.</li>
+            <li data-step="3">You can manage registrations, view attendance, and attach documents from here.</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- APPROVALS -->
+      <div id="admin-approvals" class="admin-section" style="display:none">
+        <div class="content-header">
+          <h1>✅ Approvals</h1>
+          <p>Review and approve volunteer profile change requests.</p>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">🔎</span> How Approvals Work</h3>
+          <p>When a volunteer edits their profile, the changes don't apply immediately. Instead, a <strong>change request</strong> is created that admins must review and approve or reject.</p>
+          <ol class="step-list">
+            <li data-step="1">Click <strong>"Approvals"</strong> in the sidebar.</li>
+            <li data-step="2">Use the status filter tabs: <strong>Pending</strong>, <strong>Approved</strong>, <strong>Rejected</strong>.</li>
+            <li data-step="3">Each request shows a <strong>diff table</strong> comparing the <em>Current</em> value vs the <em>Requested</em> value for each changed field.</li>
+          </ol>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">✅</span> Approving a Request</h3>
+          <ol class="step-list">
+            <li data-step="1">Review the diff table to see what changes the volunteer requested.</li>
+            <li data-step="2">If acceptable, click <strong>"Approve"</strong>. The volunteer's profile is updated immediately.</li>
+            <li data-step="3">If not acceptable, click <strong>"Reject"</strong>. Optionally add a note explaining why.</li>
+          </ol>
+          <div class="tip-box">
+            <span class="icon">💡</span>
+            <span>Rejected requests show the admin note to the volunteer in their portal, so they know what to fix.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ATTENDANCE -->
+      <div id="admin-attendance" class="admin-section" style="display:none">
+        <div class="content-header">
+          <h1>⏱️ Attendance Tracking</h1>
+          <p>Log, filter, and export volunteer hours per event and role.</p>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">📊</span> Viewing Attendance Records</h3>
+          <ol class="step-list">
+            <li data-step="1">Click <strong>"Attendance"</strong> in the sidebar.</li>
+            <li data-step="2">You'll see a table of all attendance records with: Volunteer, Event, Role, Hours Logged, and Date.</li>
+            <li data-step="3">Use the <strong>Event filter</strong> dropdown to show records for a specific event.</li>
+            <li data-step="4">Use the <strong>Volunteer filter</strong> dropdown to show records for a specific volunteer.</li>
+            <li data-step="5">The <strong>total hours</strong> for the filtered results is displayed in the top right.</li>
+          </ol>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">📥</span> Exporting to CSV</h3>
+          <ol class="step-list">
+            <li data-step="1">After filtering to the records you need, click <strong>"Export CSV"</strong>.</li>
+            <li data-step="2">A CSV file downloads with columns: Volunteer, Event, Role, Hours, Date.</li>
+            <li data-step="3">Open it in Excel or Google Sheets for further analysis.</li>
+          </ol>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">🗑️</span> Deleting a Record</h3>
+          <p>Click the <strong>trash icon</strong> on any row to delete an attendance record. This action is permanent.</p>
+        </div>
+      </div>
+
+      <!-- DOCUMENTS -->
+      <div id="admin-documents" class="admin-section" style="display:none">
+        <div class="content-header">
+          <h1>📁 Documents & Stories</h1>
+          <p>Manage shared documents and volunteer stories.</p>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">📑</span> Documents Tab</h3>
+          <ol class="step-list">
+            <li data-step="1">Click <strong>"Documents"</strong> in the sidebar to open the documents page.</li>
+            <li data-step="2">The <strong>Documents tab</strong> is shown by default.</li>
+            <li data-step="3">Documents are grouped: <strong>General</strong> (not tied to any event) and <strong>per-event</strong> sections.</li>
+            <li data-step="4">Each event section shows a header with the event date and name, even if it has no documents yet.</li>
+          </ol>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">➕</span> Adding a Document</h3>
+          <ol class="step-list">
+            <li data-step="1">Click <strong>"+ Add Document"</strong>.</li>
+            <li data-step="2">Enter the <strong>Title</strong> (required) and <strong>File URL</strong> (required) — e.g., a Google Drive link.</li>
+            <li data-step="3">Optionally add a Description, File Type (e.g., "pdf"), and assign it to a specific Event.</li>
+            <li data-step="4">Toggle <strong>"Shared"</strong> to control whether volunteers can see it.</li>
+            <li data-step="5">Click <strong>"Add"</strong> to save.</li>
+          </ol>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">📖</span> Stories Tab</h3>
+          <ol class="step-list">
+            <li data-step="1">Switch to the <strong>"Stories"</strong> tab at the top.</li>
+            <li data-step="2">Stories are volunteer testimonials or write-ups.</li>
+            <li data-step="3">Click <strong>"+ Add Story"</strong> to create one: select a volunteer, enter a title and content.</li>
+            <li data-step="4">Toggle the <strong>publish icon</strong> (checkmark/cross) on any story card to publish or unpublish it.</li>
+          </ol>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">🗑️</span> Deleting</h3>
+          <p>Click the <strong>trash icon</strong> on any document or story card to delete it. A confirmation modal will appear.</p>
+        </div>
+      </div>
+
+      <!-- REPORTS -->
+      <div id="admin-reports" class="admin-section" style="display:none">
+        <div class="content-header">
+          <h1>📈 Reports & Analytics</h1>
+          <p>Visualize trends, top volunteers, retention, and detailed hours data.</p>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">📊</span> Report Tabs</h3>
+          <p>Reports has four main views, accessible via tabs at the top:</p>
+          <ol class="step-list">
+            <li data-step="1"><strong>Trends</strong> — Area chart of hours by month + bar chart of new volunteer signups.</li>
+            <li data-step="2"><strong>Top Volunteers</strong> — Horizontal bar chart and ranked list of volunteers by total hours.</li>
+            <li data-step="3"><strong>Retention</strong> — Line chart comparing new signups vs currently active volunteers over time.</li>
+            <li data-step="4"><strong>Hours</strong> — Detailed table with per-volunteer hours, filterable by name, event, and date range.</li>
+          </ol>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">📥</span> Exporting the Hours Report</h3>
+          <ol class="step-list">
+            <li data-step="1">Go to the <strong>"Hours"</strong> tab.</li>
+            <li data-step="2">Apply any filters: search by name, select an event, set a date range.</li>
+            <li data-step="3">Click <strong>"Export CSV"</strong> to download the filtered results.</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- ISSUES -->
+      <div id="admin-issues" class="admin-section" style="display:none">
+        <div class="content-header">
+          <h1>🐛 Issues & Support</h1>
+          <p>Track bugs, feature requests, and data errors. Handle volunteer-submitted tickets.</p>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">📋</span> Viewing Issues</h3>
+          <ol class="step-list">
+            <li data-step="1">Click <strong>"Issues"</strong> in the sidebar.</li>
+            <li data-step="2">Use the <strong>status filter</strong> buttons at the top: All, Open, In Progress, Resolved, Dismissed.</li>
+            <li data-step="3">Each issue card shows: Title, Category badge (Bug, Feature Request, Data Error, Other), Status, and Description.</li>
+            <li data-step="4">Issues submitted by volunteers are tagged with a <span class="badge badge-purple">From Volunteer</span> badge.</li>
+          </ol>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">➕</span> Creating an Issue</h3>
+          <ol class="step-list">
+            <li data-step="1">Click <strong>"+ New Issue"</strong>.</li>
+            <li data-step="2">Enter a <strong>Title</strong>, select a <strong>Category</strong> (Bug, Feature Request, Data Error, Other).</li>
+            <li data-step="3">Write a detailed <strong>Description</strong>.</li>
+            <li data-step="4">Click <strong>"Submit"</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">💬</span> Threaded Replies</h3>
+          <ol class="step-list">
+            <li data-step="1">Click <strong>"Open Thread"</strong> on any issue to see the full conversation.</li>
+            <li data-step="2">Type a reply in the message input and click <strong>"Send"</strong>.</li>
+            <li data-step="3">Replies from admins and volunteers appear in a chat-like thread.</li>
+          </ol>
+        </div>
+
+        <div class="feature-card">
+          <h3><span class="emoji">🔄</span> Updating Status</h3>
+          <ol class="step-list">
+            <li data-step="1">Open an issue and click the <strong>pencil icon</strong> to edit.</li>
+            <li data-step="2">Change the <strong>Status</strong> to: Open, In Progress, Resolved, or Dismissed.</li>
+            <li data-step="3">Click <strong>"Update"</strong> to save.</li>
+          </ol>
+          <div class="tip-box">
+            <span class="icon">💡</span>
+            <span><strong>Super Admins</strong> can also delete issues entirely using the trash icon.</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ═══════════════ VOLUNTEER PORTAL ═══════════════ -->
+<div id="page-volunteer" class="page">
+  <div class="app-layout">
+    <nav class="sidebar">
+      <a class="sidebar-back" onclick="showPage('landing')">← Back to Home</a>
+      <div class="sidebar-divider"></div>
+      <a class="sidebar-brand" href="#">
+        <img src="../logo/G_logo_gradient (1).png" alt="GG" />
+        <div>
+          <span>GGVMS Volunteer</span>
+          <small>Tutorial Guide</small>
+        </div>
+      </a>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Getting Started</div>
+        <button class="sidebar-link active" onclick="showSection('volunteer','vol-overview')"><span class="emoji">📋</span> Overview</button>
+        <button class="sidebar-link" onclick="showSection('volunteer','vol-register')"><span class="emoji">📝</span> Registering</button>
+        <button class="sidebar-link" onclick="showSection('volunteer','vol-login')"><span class="emoji">🔐</span> Logging In</button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Your Portal</div>
+        <button class="sidebar-link" onclick="showSection('volunteer','vol-dashboard')"><span class="emoji">🏠</span> Dashboard</button>
+        <button class="sidebar-link" onclick="showSection('volunteer','vol-events')"><span class="emoji">📅</span> Browse Events</button>
+        <button class="sidebar-link" onclick="showSection('volunteer','vol-schedule')"><span class="emoji">📋</span> My Schedule</button>
+        <button class="sidebar-link" onclick="showSection('volunteer','vol-profile')"><span class="emoji">👤</span> My Profile</button>
+        <button class="sidebar-link" onclick="showSection('volunteer','vol-documents')"><span class="emoji">📁</span> Documents</button>
+        <button class="sidebar-link" onclick="showSection('volunteer','vol-support')"><span class="emoji">💬</span> Support</button>
+      </div>
+    </nav>
+
+    <main class="main-content">
+      <!-- OVERVIEW -->
+      <div id="vol-overview" class="vol-section">
+        <div class="content-header">
+          <h1>🤝 Volunteer Portal — Overview</h1>
+          <p>Your personal hub for volunteering with Generasi Gemilang.</p>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">🎯</span> What Can Volunteers Do?</h3>
+          <p>As a volunteer, you can browse and sign up for events, track your hours and schedule, manage your profile (with admin approval), upload documents for events you've joined, and submit support tickets.</p>
+        </div>
+
+        <h3 style="margin: 1.5rem 0 .75rem; font-size: 1rem; font-weight: 700;">Quick Navigation</h3>
+        <div class="overview-grid">
+          <a class="overview-item" onclick="showSection('volunteer','vol-register')">
+            <span class="emoji">📝</span>
+            <strong>Register</strong>
+            <span>Sign up as a volunteer</span>
+          </a>
+          <a class="overview-item" onclick="showSection('volunteer','vol-login')">
+            <span class="emoji">🔐</span>
+            <strong>Log In</strong>
+            <span>Access your portal</span>
+          </a>
+          <a class="overview-item" onclick="showSection('volunteer','vol-dashboard')">
+            <span class="emoji">🏠</span>
+            <strong>Dashboard</strong>
+            <span>See your stats</span>
+          </a>
+          <a class="overview-item" onclick="showSection('volunteer','vol-events')">
+            <span class="emoji">📅</span>
+            <strong>Events</strong>
+            <span>Find &amp; join events</span>
+          </a>
+          <a class="overview-item" onclick="showSection('volunteer','vol-schedule')">
+            <span class="emoji">📋</span>
+            <strong>My Schedule</strong>
+            <span>Registrations &amp; hours</span>
+          </a>
+          <a class="overview-item" onclick="showSection('volunteer','vol-profile')">
+            <span class="emoji">👤</span>
+            <strong>My Profile</strong>
+            <span>View &amp; edit info</span>
+          </a>
+          <a class="overview-item" onclick="showSection('volunteer','vol-documents')">
+            <span class="emoji">📁</span>
+            <strong>Documents</strong>
+            <span>Shared files &amp; uploads</span>
+          </a>
+          <a class="overview-item" onclick="showSection('volunteer','vol-support')">
+            <span class="emoji">💬</span>
+            <strong>Support</strong>
+            <span>Get help</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- REGISTER -->
+      <div id="vol-register" class="vol-section" style="display:none">
+        <div class="content-header">
+          <h1>📝 Registering as a Volunteer</h1>
+          <p>First-time users sign up here to join Generasi Gemilang.</p>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">📋</span> Registration Steps</h3>
+          <ol class="step-list">
+            <li data-step="1">On the Volunteer Login page, click <strong>"Register"</strong> at the bottom.</li>
+            <li data-step="2">Fill in your <strong>Full Name</strong> (required) and <strong>Email</strong> (required).</li>
+            <li data-step="3">Choose your <strong>Volunteer Type</strong>: Student, Corporate, or Individual.</li>
+            <li data-step="4">Optionally fill: Preferred Name, Phone, Date of Birth, Source of Awareness, Emergency Contact, and Emergency Phone.</li>
+            <li data-step="5">If you selected "Corporate", enter your <strong>Company name</strong>.</li>
+            <li data-step="6">Click <strong>"Submit"</strong>.</li>
+          </ol>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">⏳</span> What Happens Next?</h3>
+          <ol class="step-list">
+            <li data-step="1">You'll see a success message: <strong>"Terima kasih! Thank you!"</strong></li>
+            <li data-step="2">An admin will review your registration and set your status to <strong>Active</strong>.</li>
+            <li data-step="3">Once activated, you can log in with your email and password.</li>
+          </ol>
+          <div class="info-box">
+            <span>ℹ️</span>
+            <span>You cannot log in until an admin activates your account. If you have issues, contact the admin team.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="vol-login" class="vol-section" style="display:none">
+        <div class="content-header">
+          <h1>🔐 Logging Into the Portal</h1>
+          <p>Access your volunteer dashboard.</p>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">🌐</span> Login Steps</h3>
+          <ol class="step-list">
+            <li data-step="1">Go to the GGVMS website and click <strong>"Volunteer Login"</strong> or navigate to <code>/login</code>.</li>
+            <li data-step="2">Enter your <strong>email</strong> and <strong>password</strong>.</li>
+            <li data-step="3">Click <strong>"Login"</strong> — you'll be taken to your personal dashboard.</li>
+          </ol>
+          <div class="tip-box">
+            <span class="icon">💡</span>
+            <span><strong>Forgot your password?</strong> Click "Forgot Password" on the login page to reset it via email.</span>
+          </div>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">🔗</span> Switching to Admin</h3>
+          <p>At the bottom of the volunteer login page, there's a card to switch to the <strong>Admin Login</strong>. Click it if you also have admin access.</p>
+        </div>
+      </div>
+
+      <!-- DASHBOARD -->
+      <div id="vol-dashboard" class="vol-section" style="display:none">
+        <div class="content-header">
+          <h1>🏠 Your Dashboard</h1>
+          <p>See your personal volunteering stats at a glance.</p>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">📊</span> Dashboard Elements</h3>
+          <ol class="step-list">
+            <li data-step="1"><strong>Welcome Banner</strong> — Shows your first name and a greeting.</li>
+            <li data-step="2"><strong>My Hours</strong> — Total hours you've volunteered.</li>
+            <li data-step="3"><strong>Events Attended</strong> — Number of events you've participated in.</li>
+            <li data-step="4"><strong>My Registrations</strong> — Total event registrations.</li>
+            <li data-step="5"><strong>Upcoming Events</strong> — A list of upcoming events with your registration status.</li>
+          </ol>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">⚡</span> Quick Actions</h3>
+          <ul class="step-list">
+            <li data-step="→">Click <strong>"Browse Events"</strong> link to go to the events page and find new opportunities.</li>
+            <li data-step="→">Click any event in the list to see more details or register.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- EVENTS -->
+      <div id="vol-events" class="vol-section" style="display:none">
+        <div class="content-header">
+          <h1>📅 Browse & Join Events</h1>
+          <p>Find upcoming events and sign up to volunteer.</p>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">🔎</span> Viewing Events</h3>
+          <ol class="step-list">
+            <li data-step="1">Click <strong>"Events"</strong> in the sidebar.</li>
+            <li data-step="2">You'll see all upcoming events with: Date badge, Title, Date/Time, Description, Location, Registration count, Department & Program tags.</li>
+            <li data-step="3">Events you've already registered for show your <strong>status badge</strong> (Pending, Approved, etc.).</li>
+          </ol>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">✅</span> Applying for an Event</h3>
+          <ol class="step-list">
+            <li data-step="1">Find the event you want to join.</li>
+            <li data-step="2">Click the <strong>"Apply"</strong> button on the right side of the event card.</li>
+            <li data-step="3">A success toast appears confirming your application.</li>
+            <li data-step="4">Your status will show as <span class="badge badge-gold">Pending</span> until an admin approves it.</li>
+          </ol>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">❌</span> Withdrawing from an Event</h3>
+          <ol class="step-list">
+            <li data-step="1">If you've already applied, the button changes to <strong>"Withdraw"</strong>.</li>
+            <li data-step="2">Click <strong>"Withdraw"</strong> to cancel your registration.</li>
+            <li data-step="3">Confirm if prompted — your registration is removed.</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- SCHEDULE -->
+      <div id="vol-schedule" class="vol-section" style="display:none">
+        <div class="content-header">
+          <h1>📋 My Schedule</h1>
+          <p>Track your event registrations and volunteer hours.</p>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">📅</span> My Registrations</h3>
+          <p>The left panel shows all events you've registered for, sorted by most recent. Each entry shows:</p>
+          <ul class="step-list">
+            <li data-step="→"><strong>Event Title</strong> — The name of the event.</li>
+            <li data-step="→"><strong>Registration Date</strong> — When you applied.</li>
+            <li data-step="→"><strong>Status Badge</strong> — Pending, Approved, Rejected, or Cancelled.</li>
+          </ul>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">⏱️</span> My Hours History</h3>
+          <p>The right panel shows a table of your logged hours:</p>
+          <ul class="step-list">
+            <li data-step="→"><strong>Event</strong> — Which event the hours are for.</li>
+            <li data-step="→"><strong>Role</strong> — Your assigned role.</li>
+            <li data-step="→"><strong>Hours</strong> — Hours logged for that assignment.</li>
+            <li data-step="→"><strong>Date</strong> — When the hours were logged.</li>
+          </ul>
+          <p style="margin-top:.75rem">Your <strong>total hours</strong> is displayed prominently at the top of the hours section.</p>
+        </div>
+      </div>
+
+      <!-- PROFILE -->
+      <div id="vol-profile" class="vol-section" style="display:none">
+        <div class="content-header">
+          <h1>👤 My Profile</h1>
+          <p>View your information and request changes.</p>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">👁️</span> Viewing Your Profile</h3>
+          <p>Your profile page shows all your information in a clean card layout:</p>
+          <ul class="step-list">
+            <li data-step="→"><strong>Header</strong> — Your avatar, full name, preferred name, email, and status badge.</li>
+            <li data-step="→"><strong>Info Grid</strong> — Volunteer Type, IC Number, Phone, Company, Date of Birth, Member Since, Emergency Contact, Emergency Phone, Last Login.</li>
+            <li data-step="→"><strong>Departments & Programs</strong> — Badges showing your assigned departments and programs.</li>
+            <li data-step="→"><strong>Notes</strong> — Any admin notes about your profile.</li>
+          </ul>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">✏️</span> Requesting Profile Changes</h3>
+          <ol class="step-list">
+            <li data-step="1">Click <strong>"Edit Profile"</strong> button at the top right.</li>
+            <li data-step="2">Modify the fields you want to change: Full Name, Preferred Name, Email, Phone, IC Number, Company, Date of Birth, Emergency Contact, Emergency Phone, Notes.</li>
+            <li data-step="3">Click <strong>"Submit Request"</strong>.</li>
+            <li data-step="4">A confirmation toast appears: "Request sent".</li>
+          </ol>
+          <div class="info-box">
+            <span>ℹ️</span>
+            <span>Changes are <strong>not applied immediately</strong>. An admin must review and approve your request. You'll see a "Pending" banner while it's being reviewed.</span>
+          </div>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">📜</span> Request History</h3>
+          <ol class="step-list">
+            <li data-step="1">Below your profile card, you'll see a <strong>"Request History"</strong> section.</li>
+            <li data-step="2">Each past request shows: Status badge, Date, and which fields were changed.</li>
+            <li data-step="3">If rejected, the admin's reason is shown in red.</li>
+          </ol>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">🔔</span> Status Notifications</h3>
+          <ul class="step-list">
+            <li data-step="→"><strong>Pending banner</strong> — Yellow banner at the top while your request is under review.</li>
+            <li data-step="→"><strong>Approved banner</strong> — Green banner showing when your request was approved.</li>
+            <li data-step="→"><strong>Rejected banner</strong> — Red banner showing when your request was rejected, with the admin's note.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- DOCUMENTS -->
+      <div id="vol-documents" class="vol-section" style="display:none">
+        <div class="content-header">
+          <h1>📁 Documents</h1>
+          <p>View shared documents and upload files for events you've joined.</p>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">👁️</span> Viewing Documents</h3>
+          <ol class="step-list">
+            <li data-step="1">Click <strong>"Documents"</strong> in the sidebar.</li>
+            <li data-step="2">Documents are grouped into <strong>General</strong> (not tied to any event) and <strong>per-event</strong> sections.</li>
+            <li data-step="3">Each document card shows: Title, Description, Uploader name/avatar, and a link icon.</li>
+            <li data-step="4">Click the <strong>external link icon</strong> to open the document in a new tab.</li>
+          </ol>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">📤</span> Uploading Documents</h3>
+          <ol class="step-list">
+            <li data-step="1">Find the event section you want to upload to — it must be an event you've <strong>joined</strong> (registered and approved).</li>
+            <li data-step="2">Click the <strong>"Upload Document"</strong> button in that event's header.</li>
+            <li data-step="3">Enter the <strong>Title</strong> (required) and <strong>File URL</strong> (required) — e.g., a Google Drive link.</li>
+            <li data-step="4">Optionally add a Description and File Type.</li>
+            <li data-step="5">Click <strong>"Add"</strong> to upload.</li>
+          </ol>
+          <div class="tip-box">
+            <span class="icon">💡</span>
+            <span>You can only upload documents to events you're registered for. The upload button only appears for those events.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUPPORT -->
+      <div id="vol-support" class="vol-section" style="display:none">
+        <div class="content-header">
+          <h1>💬 Support</h1>
+          <p>Submit support tickets and chat with the admin team.</p>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">📋</span> Viewing Your Tickets</h3>
+          <ol class="step-list">
+            <li data-step="1">Click <strong>"Support"</strong> in the sidebar.</li>
+            <li data-step="2">You'll see a list of all your support tickets.</li>
+            <li data-step="3">Each ticket shows: Title, Category badge, Status badge, Description, Creation date, and reply count.</li>
+          </ol>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">➕</span> Creating a New Ticket</h3>
+          <ol class="step-list">
+            <li data-step="1">Click <strong>"+ New Ticket"</strong>.</li>
+            <li data-step="2">Enter a <strong>Title</strong> (required).</li>
+            <li data-step="3">Select a <strong>Category</strong>: Bug, Feature Request, Data Error, or Other.</li>
+            <li data-step="4">Write a detailed <strong>Description</strong> of your issue.</li>
+            <li data-step="5">Click <strong>"Submit"</strong>.</li>
+          </ol>
+        </div>
+        <div class="feature-card">
+          <h3><span class="emoji">💬</span> Replying to Tickets</h3>
+          <ol class="step-list">
+            <li data-step="1">Click <strong>"Open Thread"</strong> on any ticket.</li>
+            <li data-step="2">A chat-like modal opens showing all messages in the conversation.</li>
+            <li data-step="3">Your messages appear on the <strong>right side</strong> (red background).</li>
+            <li data-step="4">Admin messages appear on the <strong>left side</strong> (white background).</li>
+            <li data-step="5">Type your reply in the input at the bottom and click <strong>"Send"</strong>.</li>
+          </ol>
+          <div class="tip-box">
+            <span class="icon">💡</span>
+            <span>Keep the thread open to see replies in real-time. The admin will respond to your ticket through this same thread.</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + id).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function showSection(side, sectionId) {
+    // Hide all sections of this side
+    const prefix = side === 'admin' ? 'admin-' : 'vol-';
+    document.querySelectorAll('.' + (side === 'admin' ? 'admin' : 'vol') + '-section').forEach(s => s.style.display = 'none');
+    document.getElementById(sectionId).style.display = 'block';
+
+    // Update active sidebar link
+    const sidebar = document.getElementById('page-' + side).querySelector('.sidebar');
+    sidebar.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+    const links = sidebar.querySelectorAll('.sidebar-link');
+    links.forEach(l => {
+      if (l.getAttribute('onclick') && l.getAttribute('onclick').includes(sectionId)) {
+        l.classList.add('active');
+      }
+    });
+
+    window.scrollTo(0, 0);
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Builds
+dist/
+build/
+*.tsbuildinfo
+
+# Env files (keep examples!)
+.env
+.env.local
+.env.production
+!.env.example
+!*.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Uploads (local fallback avatar storage)
+server/uploads/*
+!server/uploads/.gitkeep
